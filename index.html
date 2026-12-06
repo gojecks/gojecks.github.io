@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="description" content="Documentation for jeli, a compiled JavaScript framework, and jEliDB, an in-memory JavaScript database with a query language.">
+    <meta name="author" content="Gojecks">
+    <link rel="stylesheet" href="jeli-js/css/docs.css">
+    <link rel="icon" href="css/image/favicon.png">
+    <title>gojecks - jeli &amp; jEliDB documentation</title>
+    <style>
+        :root { --jdb: #4f46e5; --jdb-tint: #eef2ff; }
+        @media (prefers-color-scheme: dark) { :root { --jdb: #818cf8; --jdb-tint: #1e1f3b; } }
+
+        .hero { text-align: center; padding-bottom: 24px; }
+        .hero h1 { max-width: 760px; margin-left: auto; margin-right: auto; }
+        .hero p.lead { max-width: 640px; margin-left: auto; margin-right: auto; }
+        .hero-actions { justify-content: center; }
+        .hero .pills { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 18px; }
+        .pill { font-size: 0.8rem; font-weight: 600; padding: 4px 12px; border-radius: 999px; background: var(--brand-tint); color: var(--brand); }
+        .pill.jdb { background: var(--jdb-tint); color: var(--jdb); }
+
+        .section-label { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.78rem; font-weight: 700; color: var(--text-muted); margin: 72px 0 6px; }
+        .section-title { border: none; margin-top: 0; }
+
+        .projects { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
+        @media (max-width: 860px) { .projects { grid-template-columns: 1fr; } }
+        .project { position: relative; display: flex; flex-direction: column; background: var(--bg-alt); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; box-shadow: var(--shadow); overflow: hidden; }
+        .project::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--brand); }
+        .project.jdb::before { background: var(--jdb); }
+        .project-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+        .project h3 { margin: 0; font-size: 1.4rem; }
+        .project .kind { font-size: 0.85rem; color: var(--text-muted); }
+        .project > p { color: var(--text-muted); margin: 10px 0 16px; }
+        .project ul { list-style: none; padding: 0; margin: 0 0 18px; }
+        .project li { position: relative; padding-left: 22px; margin: 6px 0; font-size: 0.94rem; }
+        .project li::before { content: "✓"; position: absolute; left: 0; color: var(--brand); font-weight: 700; }
+        .project.jdb li::before { color: var(--jdb); }
+        .project pre { margin: 0 0 20px; font-size: 0.82rem; flex: 1; }
+        .project .hero-actions { justify-content: flex-start; margin: 0; }
+        .project.jdb .btn-primary { background: var(--jdb); border-color: var(--jdb); }
+
+        .quickstart { background: var(--bg-alt); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+        .tabs { display: flex; border-bottom: 1px solid var(--border); background: var(--bg-inset); }
+        .tabs button { font: inherit; font-size: 0.92rem; font-weight: 600; padding: 12px 20px; background: none; border: none; border-bottom: 2px solid transparent; color: var(--text-muted); cursor: pointer; }
+        .tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--brand); }
+        .tabs button[data-tab="jdb"][aria-selected="true"] { border-bottom-color: var(--jdb); }
+        .tab-panel { padding: 24px; }
+        .tab-panel[hidden] { display: none; }
+        .step { margin-bottom: 18px; }
+        .step:last-child { margin-bottom: 0; }
+        .step-title { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; }
+        .cmd { position: relative; }
+        .cmd pre { margin: 0; padding-right: 72px; }
+        .copy { position: absolute; top: 8px; right: 8px; font: inherit; font-size: 0.75rem; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text-muted); cursor: pointer; }
+        .copy:hover { color: var(--text); }
+
+        .doc-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+        @media (max-width: 860px) { .doc-links { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 560px) { .doc-links { grid-template-columns: 1fr; } }
+        .doc-link { display: block; padding: 18px 20px; border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); text-decoration: none; transition: border-color .15s, transform .15s; }
+        .doc-link:hover { border-color: var(--brand); transform: translateY(-2px); text-decoration: none; }
+        .doc-link.jdb:hover { border-color: var(--jdb); }
+        .doc-link .tag { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--brand); }
+        .doc-link.jdb .tag { color: var(--jdb); }
+        .doc-link strong { display: block; margin: 4px 0 2px; }
+        .doc-link span.desc { font-size: 0.88rem; color: var(--text-muted); }
+
+        .site-footer .container { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+        .site-footer a { color: var(--text-muted); margin-left: 16px; }
+    </style>
+</head>
+
+<body>
+    <nav class="topnav">
+        <div class="topnav-inner">
+            <a class="brand" href="./">
+                <img src="css/image/j-eli.png" alt="">
+                gojecks
+            </a>
+            <div class="topnav-links">
+                <a href="jeli-js/">jeli</a>
+                <a href="jdb/">jEliDB</a>
+                <a href="#quickstart">Quick start</a>
+                <a class="github" href="https://github.com/gojecks" target="_blank" rel="noopener">GitHub ↗</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <section class="hero">
+            <div class="pills">
+                <span class="pill">jeli · framework</span>
+                <span class="pill jdb">jEliDB · database</span>
+            </div>
+            <h1>Build the UI and query the data, <span class="tagline-accent">in plain JavaScript</span>.</h1>
+            <p class="lead">Documentation for two open source libraries: jeli, a compiled front-end framework, and jEliDB, an in-memory database with its own query language for the browser and the server.</p>
+            <div class="hero-actions">
+                <a class="btn btn-primary" href="#quickstart">Get started</a>
+                <a class="btn btn-secondary" href="#docs">Browse the docs</a>
+            </div>
+        </section>
+
+        <p class="section-label">Projects</p>
+        <h2 class="section-title">Two libraries, one set of docs</h2>
+
+        <section class="projects">
+            <article class="project">
+                <div class="project-head">
+                    <h3>jeli</h3>
+                    <span class="kind">Front-end framework</span>
+                </div>
+                <p>A decorator-based framework for building web UIs, with templates compiled ahead of time and no virtual DOM.</p>
+                <ul>
+                    <li>Components, directives, services and real dependency injection</li>
+                    <li><code>@if</code> / <code>@for</code> block syntax alongside <code>*if</code> / <code>*for</code></li>
+                    <li>Routing, reactive forms and HTTP with interceptors built in</li>
+                    <li>Server-side rendering with client hydration</li>
+                </ul>
+                <pre><code>Element({
+    selector: 'app-hello',
+    template: '&lt;h1&gt;Hello ${name}&lt;/h1&gt;'
+})
+export class HelloElement {
+    constructor() { this.name = 'jeli'; }
+}</code></pre>
+                <div class="hero-actions">
+                    <a class="btn btn-primary" href="jeli-js/guide/">Read the guide</a>
+                    <a class="btn btn-secondary" href="jeli-js/api/">API</a>
+                    <a class="btn btn-secondary" href="https://github.com/gojecks/jeli-js" target="_blank" rel="noopener">GitHub ↗</a>
+                </div>
+            </article>
+
+            <article class="project jdb">
+                <div class="project-head">
+                    <h3>jEliDB</h3>
+                    <span class="kind">In-memory database</span>
+                </div>
+                <p>Turns arrays of plain objects into something you can query, join, sync and validate with jQL, a SQL-inspired syntax.</p>
+                <ul>
+                    <li>insert, update, delete, select and batch, with join, where, orderBy and groupBy</li>
+                    <li>Query with a jQL string or a plain JavaScript object</li>
+                    <li>Import and export as JSON, JQL, CSV or HTML</li>
+                    <li>Sync local changes to a backend on your schedule</li>
+                </ul>
+                <pre><code># v1 syntax
+insert -{"name":"Ada","role":"admin"} -users
+
+# v2 syntax
+insert --data={"name":"Ada","role":"admin"} --table=users</code></pre>
+                <div class="hero-actions">
+                    <a class="btn btn-primary" href="jdb/api/jql/">Learn jQL</a>
+                    <a class="btn btn-secondary" href="jdb/playground/">Playground</a>
+                    <a class="btn btn-secondary" href="https://github.com/gojecks/jeli-db" target="_blank" rel="noopener">GitHub ↗</a>
+                </div>
+            </article>
+        </section>
+
+        <p class="section-label" id="quickstart">Quick start</p>
+        <h2 class="section-title">Install in a minute</h2>
+
+        <section class="quickstart">
+            <div class="tabs" role="tablist">
+                <button role="tab" data-tab="jeli" aria-selected="true">jeli</button>
+                <button role="tab" data-tab="jdb" aria-selected="false">jEliDB</button>
+            </div>
+            <div class="tab-panel" data-panel="jeli">
+                <div class="step">
+                    <div class="step-title">Scaffold a new project</div>
+                    <div class="cmd"><pre><code>npm install -g @jeli/cli
+jeli create my-app
+cd my-app
+jeli serve</code></pre></div>
+                </div>
+                <div class="step">
+                    <div class="step-title">Or add jeli to an existing project</div>
+                    <div class="cmd"><pre><code>npm install @jeli/core @jeli/common
+npm install --save-dev @jeli/compiler-cli @jeli/dev-cli</code></pre></div>
+                </div>
+            </div>
+            <div class="tab-panel" data-panel="jdb" hidden>
+                <div class="step">
+                    <div class="step-title">Install from npm</div>
+                    <div class="cmd"><pre><code>npm install jelidb</code></pre></div>
+                </div>
+                <div class="step">
+                    <div class="step-title">Then try queries without installing anything</div>
+                    <p style="margin:0">Open the <a href="jdb/playground/">playground</a> to run jQL in the browser, or read the <a href="jdb/api/">API reference</a>.</p>
+                </div>
+            </div>
+        </section>
+
+        <p class="section-label" id="docs">Documentation</p>
+        <h2 class="section-title">Jump straight in</h2>
+
+        <section class="doc-links">
+            <a class="doc-link" href="jeli-js/guide/">
+                <span class="tag">jeli</span>
+                <strong>Guide</strong>
+                <span class="desc">Installation, components, templates and the CLI.</span>
+            </a>
+            <a class="doc-link" href="jeli-js/api/">
+                <span class="tag">jeli</span>
+                <strong>API reference</strong>
+                <span class="desc">Every annotation, service and package.</span>
+            </a>
+            <a class="doc-link" href="jeli-js/examples/Todo/">
+                <span class="tag">jeli</span>
+                <strong>Todo example</strong>
+                <span class="desc">A complete small app in the current syntax.</span>
+            </a>
+            <a class="doc-link jdb" href="jdb/">
+                <span class="tag">jEliDB</span>
+                <strong>Overview</strong>
+                <span class="desc">What jDB is and why you would use it.</span>
+            </a>
+            <a class="doc-link jdb" href="jdb/api/jql/">
+                <span class="tag">jEliDB</span>
+                <strong>jQL reference</strong>
+                <span class="desc">Full query syntax and the field-type system.</span>
+            </a>
+            <a class="doc-link jdb" href="jdb/playground/">
+                <span class="tag">jEliDB</span>
+                <strong>Playground</strong>
+                <span class="desc">Run jQL queries live in your browser.</span>
+            </a>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <span>jeli and jEliDB are free and open source, MIT licensed.</span>
+            <span>
+                <a href="https://github.com/gojecks/jeli-js" target="_blank" rel="noopener">jeli on GitHub</a>
+                <a href="https://github.com/gojecks/jeli-db" target="_blank" rel="noopener">jEliDB on GitHub</a>
+            </span>
+        </div>
+    </footer>
+
+    <script>
+        document.querySelectorAll('.tabs button').forEach(function (tab) {
+            tab.addEventListener('click', function () {
+                document.querySelectorAll('.tabs button').forEach(function (t) {
+                    t.setAttribute('aria-selected', String(t === tab));
+                });
+                document.querySelectorAll('.tab-panel').forEach(function (p) {
+                    p.hidden = p.getAttribute('data-panel') !== tab.getAttribute('data-tab');
+                });
+            });
+        });
+
+        document.querySelectorAll('.cmd').forEach(function (block) {
+            var btn = document.createElement('button');
+            btn.className = 'copy';
+            btn.type = 'button';
+            btn.textContent = 'Copy';
+            btn.addEventListener('click', function () {
+                navigator.clipboard.writeText(block.querySelector('code').textContent).then(function () {
+                    btn.textContent = 'Copied';
+                    setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+                });
+            });
+            block.appendChild(btn);
+        });
+    </script>
+</body>
+
+</html>
