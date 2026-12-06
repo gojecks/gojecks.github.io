@@ -63,8 +63,8 @@
                     <li><a href="#jql-link">jQl</a></li>
                     <li><a href="#batch">batchTransaction</a></li>
                     <li><a href="#import-export">import / export</a></li>
-                    <li><a href="#sync">sync / syncAll</a></li>
-                    <li><a href="#schema">schema</a></li>
+                    <li><a href="#sync">sync / syncAll / discardPending</a></li>
+                    <li><a href="#schema">schema / refreshSchema</a></li>
                     <li><a href="#env">env</a></li>
                     <li><a href="#clientService">clientService</a></li>
                     <li><a href="#storeProc">storeProc</a></li>
@@ -124,6 +124,9 @@
                         (or <code>.then(success, error)</code>) resolve with <code>{ result, message, type }</code>,
                         where <code>result</code> is the <code>DatabaseInstance</code> you'll use for everything
                         else.</p>
+                    <p>A failed open closes the database again, so it can be retried. A closed database
+                        reopens with the new <code>open()</code> config, for example a different
+                        <code>serviceHost</code>.</p>
                 </section>
 
                 <section id="config">
@@ -131,9 +134,11 @@
                     <table class="jdb-field-table">
                         <tr><th>Key</th><th>Type</th><th>Default</th><th>Notes</th></tr>
                         <tr><td><code>storage</code></td><td><span class="jdb-type jdb-type-string">string</span></td><td><code>memory</code></td><td><code>memory</code>, <code>localstorage</code>, <code>sessionStorage</code>, <code>indexeddb</code>, <code>sql</code> or <code>flatfile</code>.</td></tr>
+                        <tr><td><code>storageName</code></td><td><span class="jdb-type jdb-type-string">string</span></td><td>DB name</td><td>Local storage key for this database. Set one per environment to keep separate local copies of the same database.</td></tr>
                         <tr><td><code>live</code></td><td><span class="jdb-type jdb-type-boolean">boolean</span></td><td><code>false</code></td><td>Auto-sync writes to <code>serviceHost</code> as they happen.</td></tr>
                         <tr><td><code>serviceHost</code></td><td><span class="jdb-type jdb-type-string">string</span></td><td><code>null</code></td><td>Base URL for server sync/API calls. Also what enables <code>db.clientService</code>.</td></tr>
-                        <tr><td><code>interceptor</code></td><td><span class="jdb-type jdb-type-object">object</span></td><td><code>null</code></td><td>Hook called for every outgoing request (e.g. to attach auth headers).</td></tr>
+                        <tr><td><code>interceptor</code></td><td><span class="jdb-type jdb-type-object">object</span></td><td><code>null</code></td><td>Hook called for every outgoing request. Still runs after <code>auth</code>.</td></tr>
+                        <tr><td><code>auth</code></td><td><span class="jdb-type jdb-type-object">object</span></td><td><code>null</code></td><td><code>{ appKey, token(org, app) }</code>. Sets the <code>Authorization</code> header from each route's <code>AUTH_TYPE</code>: a bearer token when <code>token()</code> returns one, otherwise the app key. Routes that accept either fall back to the app key once the token has expired.</td></tr>
                         <tr><td><code>$ajax</code></td><td></td><td><code>null</code></td><td>Custom transport, replacing the built-in XHR wrapper.</td></tr>
                         <tr><td><code>schemaPath</code></td><td><span class="jdb-type jdb-type-string">string</span></td><td><code>null</code></td><td>Local or remote path to load table schemas from.</td></tr>
                         <tr><td><code>useFrontendOnlySchema</code></td><td></td><td><code>false</code></td><td><code>true</code>, or <code>{ loadData, maximumRetries, ttl }</code>.</td></tr>
@@ -142,6 +147,7 @@
                         <tr><td><code>enableSocket</code></td><td><span class="jdb-type jdb-type-boolean">boolean</span></td><td><code>false</code></td><td>Use WebSockets for realtime updates.</td></tr>
                         <tr><td><code>waitApiToLoad</code></td><td><span class="jdb-type jdb-type-boolean">boolean</span></td><td><code>true</code></td><td>Block opening until custom API mappings resolve.</td></tr>
                         <tr><td><code>key</code></td><td><span class="jdb-type jdb-type-string">string</span></td><td><code>null</code></td><td>Encryption key.</td></tr>
+                        <tr><td><code>openOnNetworkError</code></td><td><span class="jdb-type jdb-type-boolean">boolean</span></td><td><code>false</code></td><td>Open without the server schema when it can't be reached (blocked or unreachable, e.g. CORS). The reasons are listed in the open result's <code>warnings</code>, and the next open retries the schema.</td></tr>
                     </table>
                 </section>
 
@@ -249,10 +255,26 @@
                         <tr><th>Argument</th><th>Type</th><th>Notes</th></tr>
                         <tr><td><code>table</code></td><td><span class="jdb-type jdb-type-string">string</span></td><td>Target table for a data-only (non-schema) import.</td></tr>
                         <tr><td><code>isSchema</code></td><td><span class="jdb-type jdb-type-boolean">boolean</span></td><td>Default <code>true</code>.</td></tr>
-                        <tr><td><code>handler</code></td><td><span class="jdb-type jdb-type-object">object</span></td><td><code>{ logService, onselect }</code>.</td></tr>
+                        <tr><td><code>handler</code></td><td><span class="jdb-type jdb-type-object">object</span></td><td><code>{ logService, onSelect, skipExisting }</code>. <code>skipExisting</code> (default <code>true</code>) skips tables that already exist, with their rows.</td></tr>
                     </table>
-                    <pre class="jdb-code">db.import('users', false).selectFile()
-    .then(res => console.log(res.result.message));</pre>
+                    <table class="jdb-field-table">
+                        <tr><th>Method</th><th>Notes</th></tr>
+                        <tr><td><code>.selectFile()</code> / <code>.fromFile(file)</code></td><td>Import from a file the user picks, or a <code>File</code>.</td></tr>
+                        <tr><td><code>.fromText(content, type)</code> / <code>.fromUrl(url, type)</code></td><td>Import from a string or a URL (up to 10 MB).</td></tr>
+                        <tr><td><code>.readUrl(url, type)</code></td><td>Downloads a URL without importing it, for example to preview it first.</td></tr>
+                        <tr><td><code>.preview(content, type)</code></td><td>Returns what an import would do, table by table, without changing anything: which tables exist, are skipped, or would be overwritten.</td></tr>
+                    </table>
+                    <p>Accepted formats are JSON, JQL, CSV and server migration files (<code>[{type, config}]</code>).
+                        CSV keeps commas, quotes, newlines and objects and maps values by column; JQL ignores blank
+                        and comment lines. New tables keep their rows local until synced.</p>
+                    <pre class="jdb-code">const importer = db.import(null, true);
+const plan = importer.preview(text, 'json');
+importer.fromText(text, 'json').then(res => console.log(res.result.message));</pre>
+
+                    <h4 style="margin-top:28px">db.discardLocalTables(tables)</h4>
+                    <span class="jdb-signature">&rarr; { discarded, kept }</span>
+                    <p>Undo for an import: drops the listed tables that were never synced and clears their pending
+                        records. Synced tables are left alone and returned in <code>kept</code>.</p>
                 </section>
 
                 <section id="sync">
@@ -270,6 +292,13 @@
                     <p>Pushes every table's pending (unsynced) changes to the configured <code>serviceHost</code>
                         in one request. Resolves immediately with <code>{ message: 'Nothing to Sync' }</code> if
                         there's nothing pending.</p>
+                    <p>Local schema edits are tracked, so they win over the server copy. Columns that changed on
+                        both sides are reported as conflicts.</p>
+
+                    <h4 style="margin-top:28px">db.discardPending(table, refs)</h4>
+                    <span class="jdb-signature">&rarr; db</span>
+                    <p>Drops the pending sync of these rows (by ref) so they are never pushed, for example a
+                        message that was deleted after it failed to send. The rows themselves stay until deleted.</p>
                 </section>
 
                 <section id="schema">
@@ -281,6 +310,11 @@
                         <tr><td><code>.add({ schemaData })</code></td><td>Applies a schema definition (create/alter/crud) to the database.</td></tr>
                         <tr><td><code>.getTableModel(tableName, replacerData)</code></td><td>Returns a blank record shaped to the table's columns, with any matching keys from <code>replacerData</code> filled in.</td></tr>
                     </table>
+
+                    <h4 style="margin-top:28px">db.refreshSchema()</h4>
+                    <span class="jdb-signature">&rarr; Promise</span>
+                    <p>Reloads the tables that changed on the server since this browser cached the schema. Only
+                        does anything when <code>useFrontendOnlySchema</code> is set.</p>
                 </section>
 
                 <section id="env">
@@ -334,10 +368,10 @@ proc.execute('activeAdmins').then(res => console.log(res.getResult()));</pre>
                         <tr><td><code>.close(flag)</code></td><td>Closes the database connection; truthy <code>flag</code> also drops it.</td></tr>
                         <tr><td><code>.rename(newName)</code> &rarr; Promise</td><td>Renames the database, syncing the rename to the server first if it's ever been synced.</td></tr>
                         <tr><td><code>.truncate(syncToServer)</code> &rarr; Promise</td><td>Empties every table.</td></tr>
-                        <tr><td><code>.drop(flag, db, localOnly)</code></td><td>Drops a database; requires a truthy <code>flag</code>.</td></tr>
+                        <tr><td><code>.drop(flag, db, localOnly)</code></td><td>Drops a database; requires a truthy <code>flag</code>. A <code>localstorage</code> database removes only its own keys.</td></tr>
                         <tr><td><code>.onUpdate(realtimeConfig)</code></td><td>Returns a realtime connector for subscribing to live change events.</td></tr>
                         <tr><td><code>.getConnector(name, config)</code></td><td>Generic connector factory (used internally by <code>sync</code>/<code>onUpdate</code>).</td></tr>
-                        <tr><td><code>.api(path, data)</code> &rarr; Promise</td><td>Calls a registered REST endpoint. <code>path</code> is a route string or a full request descriptor object.</td></tr>
+                        <tr><td><code>.api(path, data)</code> &rarr; Promise</td><td>Calls a registered REST endpoint. <code>path</code> is a route string or a full request descriptor object. A route missing from the API mapping rejects with <code>{ code: 'API_NOT_MAPPED', route }</code> and logs an error.</td></tr>
                     </table>
                 </section>
 

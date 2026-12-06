@@ -68,8 +68,10 @@
                         <li><a href="#forms">Forms</a></li>
                         <li><a href="#http">HTTP</a></li>
                         <li><a href="#router">Router</a></li>
+                        <li><a href="#i18n">Internationalisation</a></li>
                         <li><a href="#typescript">TypeScript</a></li>
                         <li><a href="#cli">CLI</a></li>
+                        <li><a href="#build-options">Build options</a></li>
                     </ul>
                 </div>
             </aside>
@@ -156,6 +158,7 @@ export class GreetingElement {
 &lt;input {value}="currentValue"&gt;
 &lt;select {model}="selectedId"&gt;...&lt;/select&gt;</code></pre>
                     <p>A plain, unbound attribute (no <code>{ }</code>) is passed straight through to the DOM as-is.</p>
+                    <p>A string <code>{class}</code> binding replaces the classes it added last time and keeps the element's static classes. A boolean prop bound to <code>undefined</code> or <code>null</code> is set to <code>false</code>.</p>
                 </section>
 
                 <section id="events">
@@ -165,6 +168,12 @@ export class GreetingElement {
 &lt;input @keyup="onKeyUp($event)"&gt;
 &lt;form @submit="addTodo()"&gt;...&lt;/form&gt;</code></pre>
                     <p>Two-way binding for form controls combines an event with a directive-value binding - see <a href="#forms">Forms</a> for the full picture with <code>@jeli/form</code>.</p>
+                    <h4>Passive events</h4>
+                    <p>Touch events normally call <code>preventDefault()</code>. Declare them with <code>:event-passive</code> in the decorator's <code>events</code> to register a passive listener that keeps the browser default, so a touch-bound list can still scroll:</p>
+                    <pre><code>Element({
+    selector: 'chat-list',
+    events: ['touchstart touchmove:event-passive=onTouch($event)']
+})</code></pre>
                 </section>
 
                 <section id="structural">
@@ -467,9 +476,22 @@ export class UsersService {
                     <p><code>@jeli/router</code>'s <code>RouterModule.setRoutes([{name, url, component, ...}])</code> registers route definitions (name, URL, component, named outlets, lazy-loaded children) and drives navigation via either the History API or hash-based routing. See the <a href="../api/#router">Router API reference</a> for the full route-definition shape, guards, and the location-service internals.</p>
                 </section>
 
+                <section id="i18n">
+                    <h2>Internationalisation</h2>
+                    <p><code>@jeli/i18n</code> provides keyed text with defaults, plurals, placeholders and translation sources. List <code>I18nModule</code> in the module's <code>requiredModules</code> to use the <code>t</code> pipe:</p>
+                    <pre><code>import { I18n, I18nModule } from '@jeli/i18n';
+
+I18n.define({ 'cart.empty': 'Your cart is empty', 'cart.items.one': '{{0}} item', 'cart.items.other': '{{0}} items' });
+I18n.use(key =&gt; (translations[I18n.lang] || {})[key], { translation: true });
+I18n.configure({ defaultLanguage: 'en', lang: 'th' });</code></pre>
+                    <pre><code>&lt;p&gt;${'cart.empty' | t:'Your cart is empty'}&lt;/p&gt;
+&lt;p&gt;${'cart.items' | t:null;total}&lt;/p&gt;</code></pre>
+                    <p>Build with <code>buildOptions.i18n</code> to get an <code>i18n.json</code> listing every key in the app - see <a href="#build-options">Build options</a> and the <a href="../api/#i18n">i18n API reference</a>.</p>
+                </section>
+
                 <section id="typescript">
                     <h2>TypeScript</h2>
-                    <p>Every package ships hand-authored <code>.d.ts</code> types (<code>@jeli/core</code>, <code>@jeli/common</code>, <code>@jeli/form</code>, <code>@jeli/http</code>, <code>@jeli/router</code>) covering both the runtime API and each decorator's option-object shape (<code>ElementOptions</code>, <code>DirectiveOptions</code>, <code>ServiceOptions</code>, <code>ProviderOptions</code>, <code>PipeOptions</code>, <code>JModuleOptions</code>).</p>
+                    <p>Every package ships hand-authored <code>.d.ts</code> types (<code>@jeli/core</code>, <code>@jeli/common</code>, <code>@jeli/form</code>, <code>@jeli/http</code>, <code>@jeli/router</code>, <code>@jeli/i18n</code>) covering both the runtime API and each decorator's option-object shape (<code>ElementOptions</code>, <code>DirectiveOptions</code>, <code>ServiceOptions</code>, <code>ProviderOptions</code>, <code>PipeOptions</code>, <code>JModuleOptions</code>).</p>
                     <div class="callout callout-info">
                         <strong>jeli-cli does not compile <code>.ts</code> source</strong>
                         The compiler only understands <code>.js</code>/<code>.jeli</code> files - types are for editor tooling (autocomplete, <code>// @ts-check</code> on plain <code>.js</code>) rather than a TypeScript build pipeline. One exception: <code>Element</code> itself isn't declared as a global function (it collides with the DOM's own built-in <code>Element</code> interface) - type the options object directly instead: <code>const opts: ElementOptions = {...}; Element(opts);</code>
@@ -483,12 +505,35 @@ export class UsersService {
                         <tbody>
                             <tr><td><code>jeli create &lt;name&gt;</code></td><td>Scaffold a new project (prompts for application or library).</td></tr>
                             <tr><td><code>jeli build [entry]</code></td><td>Build project(s) from <code>jeli.json</code>; <code>--all</code> builds every project.</td></tr>
-                            <tr><td><code>jeli serve [entry]</code></td><td>Dev server with file-watching and live reload.</td></tr>
+                            <tr><td><code>jeli serve [entry]</code></td><td>Dev server with file-watching and live reload. New files and <code>require()</code>d files such as JSON config also trigger a rebuild.</td></tr>
                             <tr><td><code>jeli new &lt;type&gt; &lt;path&gt;</code></td><td>Generate an Element, Directive, Service, or Module.</td></tr>
                             <tr><td><code>jeli remove &lt;name&gt;</code></td><td>Remove a project from the workspace.</td></tr>
                             <tr><td><code>jeli info</code></td><td>Print environment info.</td></tr>
                         </tbody>
                     </table>
+                </section>
+
+                <section id="build-options">
+                    <h2>Build options</h2>
+                    <p>Set per project under <code>buildOptions</code> in <code>jeli.json</code>, or per configuration:</p>
+                    <pre><code>"configurations": {
+  "production": { "buildOptions": { "prod": true, "compiledBindings": true, "sass": true } }
+}</code></pre>
+                    <table>
+                        <thead><tr><th>Option</th><th>Description</th></tr></thead>
+                        <tbody>
+                            <tr><td><code>compiledBindings</code></td><td>Compiles template expressions and event handlers to JavaScript at build time. See <a href="#compiled-bindings">Compiled bindings</a>.</td></tr>
+                            <tr><td><code>sass</code></td><td>Runs <code>.scss</code>/<code>.sass</code> through Dart Sass, installed on demand. Without it, styles go through PostCSS with nesting only.</td></tr>
+                            <tr><td><code>i18n</code></td><td>Writes <code>i18n.json</code> with every text key the build finds, its default text and the files using it. <code>true</code>, or <code>{ "file": "i18n.json", "exclude": ["app/admin"] }</code>.</td></tr>
+                            <tr><td><code>chunkManifest</code></td><td>Writes <code>chunks.json</code>, mapping each lazy module to its chunk file (<code>true</code> or a file name). Chunk files are named by index, so this is the reliable way to find a module's chunk.</td></tr>
+                            <tr><td><code>warnings</code></td><td>On by default. Prints <code>path:line [rule]</code> for template patterns that compile but render wrong; <code>false</code> turns them off.</td></tr>
+                        </tbody>
+                    </table>
+                    <p><code>resolve.alias</code> at the top level of <code>jeli.json</code> maps imports to local builds, for example <code>{ "@jeli/*": "../jeli-js/dist/" }</code>.</p>
+                    <div class="callout callout-info">
+                        <strong>Build through the CLI</strong>
+                        Run <code>jeli build</code> rather than calling the compiler package's binary directly: only the CLI path includes global Sass stylesheets in the output.
+                    </div>
                 </section>
 
             </main>

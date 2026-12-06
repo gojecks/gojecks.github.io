@@ -65,6 +65,12 @@
                         <li><a href="#router">RouterModule &amp; routing</a></li>
                     </ul>
                 </div>
+                <div class="sidebar-group">
+                    <p class="sidebar-group-title">@jeli/i18n</p>
+                    <ul>
+                        <li><a href="#i18n">I18n &amp; translate pipes</a></li>
+                    </ul>
+                </div>
             </aside>
 
             <main class="docs-main">
@@ -86,7 +92,7 @@ styleUrl?: string;
 asNative?: boolean;            // compile to a real customElements.define()
 useShadowDom?: boolean;        // only meaningful with asNative
 props?: string[];              // "name" | "name:Type" | "name:Type=default"
-events?: string[];             // "eventName: handlerCall($event)"
+events?: string[];             // "eventName: handlerCall($event)" | "a b:event-passive=fn($event)"
 DI?: any[];
 resolve?: any[];
 viewChild?: string[];          // "field=#refId" | "field:Type=#refId"
@@ -475,6 +481,37 @@ export class AppRouteModule {
                     <div class="api-entry">
                         <div class="api-entry-head"><h4>GoFn</h4><span class="api-kind">directive</span></div>
                         <p>Backs the <code>:go="routeName"</code> template directive for declarative navigation links.</p>
+                    </div>
+                </section>
+
+                <section id="i18n">
+                    <h2>@jeli/i18n</h2>
+                    <p>Keyed text for apps and libraries. List <code>I18nModule</code> in a module's <code>requiredModules</code> to use the pipes in its templates.</p>
+
+                    <div class="api-entry">
+                        <div class="api-entry-head"><h4>I18n.define(dictionary)</h4><span class="api-kind">static</span></div>
+                        <p>Registers built-in default text by key. Plural forms use a suffix per category: <code>'cart.items.one'</code>, <code>'cart.items.other'</code>.</p>
+                    </div>
+                    <div class="api-entry">
+                        <div class="api-entry-head"><h4>I18n.use(source, { translation? })</h4><span class="api-kind">static</span></div>
+                        <p>Adds a lookup source <code>(key, { lang, defaultLanguage, count }) =&gt; string | null</code>. With <code>translation: true</code> it is only consulted outside the default language. Returns a function that removes the source.</p>
+                    </div>
+                    <div class="api-entry">
+                        <div class="api-entry-head"><h4>I18n.configure({ lang, defaultLanguage, language }) / setLanguage(lang)</h4><span class="api-kind">static</span></div>
+                        <p>Sets the active and default language. <code>I18n.onChange((lang, previous) =&gt; ...)</code> notifies on switches and returns an unsubscribe function.</p>
+                    </div>
+                    <div class="api-entry">
+                        <div class="api-entry-head"><h4>I18n.t(key, defaultText?, params?, override?)</h4><span class="api-kind">static</span></div>
+                        <p>Resolves text in this order: translation sources (outside the default language), the override, message sources, <code>define()</code> defaults, the inline default, then the key itself. <code>params</code> is an array (<code>{{0}}</code>) or an object (<code>{{name}}</code>).</p>
+                        <pre><code>I18n.define({ 'cart.items.one': '{{0}} item', 'cart.items.other': '{{0}} items' });
+I18n.t('cart.items', null, [3]); // "3 items"</code></pre>
+                    </div>
+                    <div class="api-entry">
+                        <div class="api-entry-head"><h4>t / tOverride</h4><span class="api-kind">pipe</span></div>
+                        <p>Template forms of <code>I18n.t</code>. <code>tOverride</code> takes app-supplied wording after the default; a translation still wins in other languages. Pipe arguments are separated by <code>;</code>, so an inline default cannot contain one - use <code>I18n.define()</code> for such text.</p>
+                        <pre><code>&lt;p&gt;${'cart.empty' | t:'Your cart is empty'}&lt;/p&gt;
+&lt;p&gt;${'cart.items' | t:null;total}&lt;/p&gt;
+&lt;button&gt;${'cookies.accept' | tOverride:'Accept';config.yesText}&lt;/button&gt;</code></pre>
                     </div>
                 </section>
 
